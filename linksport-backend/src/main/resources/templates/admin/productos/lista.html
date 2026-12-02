@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Administrar productos')}"></head>
+<body class="bg-light">
+  <nav th:replace="~{fragments/layout :: navbar(false)}"></nav>
+  <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+  <main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h1 class="h3 fw-bold mb-0"><i class="bi bi-box-seam me-2"></i>Productos</h1>
+      <a th:href="@{/admin/productos/nuevo}" class="btn btn-dark"><i class="bi bi-plus-lg me-1"></i>Nuevo producto</a>
+    </div>
+    <div class="alert alert-secondary py-2 small" th:if="${esVendedor}">
+      <i class="bi bi-info-circle me-1"></i> Como <strong>vendedor</strong> puedes crear y editar productos y stock.
+      Solo el administrador puede eliminarlos.
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0">
+          <thead class="tabla-cabecera">
+            <tr>
+              <th>ID</th><th>Imagen</th><th>Nombre</th><th>Categoría</th>
+              <th class="text-end">Precio</th><th class="text-center">Stock</th>
+              <th class="text-center">Destacado</th><th class="text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="p : ${productos}">
+              <td th:text="${p.id()}">1</td>
+              <td><img th:src="@{${p.imagenUrl()}}" th:alt="${p.nombre()}" class="admin-miniatura"></td>
+              <td class="fw-semibold" th:text="${p.nombre()}">Nombre</td>
+              <td><span class="badge text-bg-secondary" th:text="${p.categoriaNombre()}">Cat</span></td>
+              <td class="text-end">S/. <span th:text="${#numbers.formatDecimal(p.precio(), 1, 2, 'POINT')}">0.00</span></td>
+              <td class="text-center">
+                <span class="badge" th:classappend="${p.stock() <= 5} ? 'text-bg-danger' : 'text-bg-success'"
+                      th:text="${p.stock()}">0</span>
+              </td>
+              <td class="text-center">
+                <i th:if="${p.destacado()}" class="bi bi-star-fill text-warning"></i>
+                <i th:unless="${p.destacado()}" class="bi bi-star text-muted"></i>
+              </td>
+              <td class="text-center text-nowrap">
+                <a th:href="@{/admin/productos/{id}/editar(id=${p.id()})}" class="btn btn-sm btn-outline-primary"
+                   aria-label="Editar"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Eliminar"
+                        th:if="${esAdmin}" data-bs-toggle="modal" data-bs-target="#modalEliminar"
+                        th:data-id="${p.id()}" th:data-nombre="${p.nombre()}">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(productos)}">
+              <td colspan="8" class="text-center text-muted py-4">No hay productos registrados.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal de confirmación (Bootstrap) -->
+  <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="tituloEliminar" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form th:action="@{/admin/productos/eliminar}" method="post">
+          <div class="modal-header">
+            <h5 class="modal-title" id="tituloEliminar">Confirmar eliminación</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            ¿Seguro que deseas eliminar <strong id="nombreProductoEliminar"></strong>? Esta acción no se puede deshacer.
+            <input type="hidden" name="id" value="">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer th:replace="~{fragments/layout :: footer}"></footer>
+  <th:block th:replace="~{fragments/layout :: scripts(false)}"></th:block>
+  <script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

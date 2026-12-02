@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Pasarela de pago')}"></head>
+<body class="bg-light" th:data-ctx="@{/}" th:data-primera-compra="${primeraCompra}">
+  <nav th:replace="~{fragments/layout :: navbar(false)}"></nav>
+
+  <main class="container py-4">
+    <h1 class="h3 fw-bold mb-3"><i class="bi bi-credit-card-2-front me-2"></i>Pasarela de pago</h1>
+
+    <!-- Aviso de modo demostración -->
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+      <i class="bi bi-info-circle-fill me-1"></i>
+      <strong>Modo demostración:</strong> esta pasarela es simulada, no se realiza ningún cobro real.
+      <a class="alert-link ms-1" data-bs-toggle="collapse" href="#datosPrueba" role="button"
+         aria-expanded="false" aria-controls="datosPrueba">Ver datos de prueba</a>
+      <div class="collapse mt-2" id="datosPrueba">
+        <ul class="small mb-0">
+          <li><strong>Visa aprobada:</strong> 4111 1111 1111 1111 · <strong>Mastercard aprobada:</strong> 5555 5555 5555 4444</li>
+          <li><strong>Rechazada por el banco:</strong> 4000 0000 0000 0002 · Vencimiento futuro (ej. 12/30) · CVV 123</li>
+          <li><strong>Yape / Plin:</strong> celular 987654321 + código 123456 (el código 000000 se rechaza)</li>
+          <li><strong>Transferencia bancaria:</strong> ingresa un número de operación ficticio de 6 a 20 dígitos (terminación 000000 se rechaza)</li>
+          <li><strong>PayPal:</strong> cualquier correo válido (uno que empiece con "rechazado" se rechaza)</li>
+        </ul>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div id="alertaPago" class="alert alert-danger d-none" role="alert"></div>
+
+    <!-- Carrito vacío -->
+    <div id="vistaVacia" class="text-center py-5 d-none">
+      <i class="bi bi-bag display-1 text-secondary"></i>
+      <h2 class="h4 mt-3">Tu carrito está vacío</h2>
+      <a th:href="@{/catalogo}" class="btn btn-dark mt-2">Ir al catálogo</a>
+    </div>
+
+    <!-- Pago -->
+    <div id="vistaPago" class="row g-4 d-none">
+      <div class="col-12 col-lg-7">
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <fieldset class="border rounded p-3 mb-4">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold">¿Compras para un equipo?</legend>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="pedidoEquipo">
+                <label class="form-check-label" for="pedidoEquipo">Registrar como pedido colectivo</label>
+              </div>
+              <div id="datosEquipo" class="row g-3 mt-1 d-none">
+                <div class="col-12 col-md-7">
+                  <label class="form-label" for="nombreEquipo">Nombre del equipo</label>
+                  <input class="form-control" id="nombreEquipo" maxlength="80" placeholder="Ej. Club Deportivo Lima">
+                </div>
+                <div class="col-12 col-md-5">
+                  <label class="form-label" for="participantesEquipo">Integrantes</label>
+                  <input class="form-control" id="participantesEquipo" type="number" min="2" max="100" placeholder="Ej. 12">
+                </div>
+                <p class="small text-secondary mb-0">Agrega al menos una unidad por integrante. Puedes personalizar cada camiseta desde el catálogo.</p>
+              </div>
+            </fieldset>
+            <fieldset class="border rounded p-3 mb-4">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold">2. ¿Cómo recibes tu pedido?</legend>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="tipoEntrega" id="entregaDelivery" value="DELIVERY" checked>
+                <label class="form-check-label" for="entregaDelivery"><strong>Delivery en Lima Metropolitana</strong> · tarifa por distrito, gratis desde S/. 250</label>
+              </div>
+              <div id="datosDelivery" class="row g-2 mt-2">
+                <div class="col-12 col-md-5">
+                  <label for="distrito" class="form-label">Distrito</label>
+                  <select class="form-select delivery-field" id="distrito" required>
+                    <option value="">Selecciona tu distrito</option>
+                    <option th:each="d : ${distritosLima}" th:value="${d.name()}" th:data-costo="${d.tarifa}" th:text="${d.etiqueta + ' · S/. ' + #numbers.formatDecimal(d.tarifa,1,0)}">Miraflores · S/. 9</option>
+                  </select>
+                  <div class="invalid-feedback">Selecciona un distrito de Lima Metropolitana.</div>
+                </div>
+                <div class="col-12 col-md-7">
+                  <label for="direccionEntrega" class="form-label">Dirección de entrega</label>
+                  <input class="form-control delivery-field" id="direccionEntrega" maxlength="200" placeholder="Av./calle, número, urbanización y referencia">
+                  <div class="invalid-feedback">Ingresa una dirección completa (mínimo 8 caracteres).</div>
+                </div>
+              </div>
+              <div class="form-check mt-3">
+                <input class="form-check-input" type="radio" name="tipoEntrega" id="entregaRecojo" value="RECOJO_TIENDA">
+                <label class="form-check-label" for="entregaRecojo"><strong>Recojo en punto Link Sport · Lince</strong> · sin costo</label>
+                <div class="small text-muted ms-4">Coordinamos el horario de recojo al confirmar tu pedido.</div>
+              </div>
+              <div class="d-flex justify-content-between small mt-3"><span>Envío</span><strong id="resEnvio">S/. 0.00</strong></div>
+            </fieldset>
+            <h2 class="h5 fw-bold mb-3">3. Elige cómo pagar en Lima</h2>
+
+            <div class="row g-2 mb-4" role="radiogroup" aria-label="Método de pago">
+              <div class="col-6 col-md-4">
+                <input type="radio" class="btn-check" name="metodo" id="m-credito" value="TARJETA_CREDITO" checked>
+                <label class="btn btn-outline-dark w-100 metodo-pago" for="m-credito">
+                  <i class="bi bi-credit-card"></i><span>Tarjeta de crédito</span></label>
+              </div>
+              <div class="col-6 col-md-4">
+                <input type="radio" class="btn-check" name="metodo" id="m-debito" value="TARJETA_DEBITO">
+                <label class="btn btn-outline-dark w-100 metodo-pago" for="m-debito">
+                  <i class="bi bi-credit-card-2-back"></i><span>Tarjeta de débito</span></label>
+              </div>
+              <div class="col-6 col-md-4">
+                <input type="radio" class="btn-check" name="metodo" id="m-yape" value="YAPE">
+                <label class="btn btn-outline-dark w-100 metodo-pago" for="m-yape">
+                  <i class="bi bi-phone"></i><span>Yape</span></label>
+              </div>
+              <div class="col-6 col-md-4">
+                <input type="radio" class="btn-check" name="metodo" id="m-plin" value="PLIN">
+                <label class="btn btn-outline-dark w-100 metodo-pago" for="m-plin">
+                  <i class="bi bi-phone-fill"></i><span>Plin</span></label>
+              </div>
+              <div class="col-6 col-md-4">
+                <input type="radio" class="btn-check" name="metodo" id="m-transferencia" value="TRANSFERENCIA">
+                <label class="btn btn-outline-dark w-100 metodo-pago" for="m-transferencia">
+                  <i class="bi bi-bank"></i><span>Transferencia</span></label>
+              </div>
+              <div class="col-6 col-md-4">
+                <input type="radio" class="btn-check" name="metodo" id="m-paypal" value="PAYPAL">
+                <label class="btn btn-outline-secondary w-100 metodo-pago" for="m-paypal">
+                  <i class="bi bi-paypal"></i><span>PayPal (demo)</span></label>
+              </div>
+            </div>
+
+            <h2 class="h5 fw-bold mb-3">4. Ingresa los datos</h2>
+            <form id="formPago" novalidate autocomplete="off">
+
+              <!-- Tarjeta (crédito o débito) -->
+              <div id="panelTarjeta" class="row g-3">
+                <div class="col-12">
+                  <label for="titular" class="form-label">Nombre del titular</label>
+                  <input type="text" class="form-control" id="titular" maxlength="60" autocomplete="cc-name"
+                         placeholder="Como aparece en la tarjeta">
+                  <div class="invalid-feedback">Ingresa el nombre del titular.</div>
+                </div>
+                <div class="col-12">
+                  <label for="numeroTarjeta" class="form-label">Número de tarjeta</label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text"><i class="bi bi-credit-card-2-front" id="iconoMarca"></i></span>
+                    <input type="text" class="form-control" id="numeroTarjeta" inputmode="numeric" maxlength="23"
+                           autocomplete="cc-number" placeholder="0000 0000 0000 0000">
+                    <div class="invalid-feedback">Número de tarjeta inválido.</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <label for="vencimiento" class="form-label">Vencimiento</label>
+                  <input type="text" class="form-control" id="vencimiento" inputmode="numeric" maxlength="5"
+                         autocomplete="cc-exp" placeholder="MM/AA">
+                  <div class="invalid-feedback">Usa el formato MM/AA y una fecha vigente.</div>
+                </div>
+                <div class="col-6">
+                  <label for="cvv" class="form-label">CVV</label>
+                  <input type="password" class="form-control" id="cvv" inputmode="numeric" maxlength="4"
+                         autocomplete="cc-csc" placeholder="•••">
+                  <div class="invalid-feedback">CVV inválido.</div>
+                </div>
+              </div>
+
+              <!-- Billeteras digitales -->
+              <div id="panelBilletera" class="row g-3 d-none">
+                <div class="col-12">
+                  <label for="identificadorBilletera" class="form-label" id="etiquetaBilletera">Celular</label>
+                  <input type="text" class="form-control" id="identificadorBilletera" maxlength="100">
+                  <div class="invalid-feedback" id="errorBilletera">Dato inválido.</div>
+                </div>
+                <div class="col-12" id="campoCodigo">
+                  <label for="codigoAprobacion" class="form-label">Código de aprobación (6 dígitos)</label>
+                  <input type="text" class="form-control" id="codigoAprobacion" inputmode="numeric" maxlength="6"
+                         placeholder="Lo recibes en tu app">
+                  <div class="invalid-feedback">Ingresa el código de 6 dígitos.</div>
+                </div>
+                <div class="col-12">
+                  <p class="small text-muted mb-0" id="ayudaBilletera"></p>
+                </div>
+              </div>
+
+              <button type="submit" id="btnConfirmarPago" class="btn btn-dark btn-lg w-100 mt-4" disabled>
+                <i class="bi bi-lock-fill me-1"></i> Pagar S/. <span id="btnTotal">0.00</span>
+              </button>
+              <p class="small text-muted text-center mt-2 mb-0">
+                <i class="bi bi-shield-check me-1"></i>Tus datos de tarjeta no se guardan en la tienda.
+              </p>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen del pedido -->
+      <div class="col-12 col-lg-5">
+        <div class="card shadow-sm sticky-lg-top" style="top: 80px;">
+          <div class="card-body p-4">
+            <h2 class="h5 fw-bold mb-3">Resumen del pedido</h2>
+            <div id="resumenLista"></div>
+            <hr>
+            <label for="codigoCupon" class="form-label fw-semibold">Cupón de descuento</label>
+            <input class="form-control mb-1" id="codigoCupon" maxlength="32" placeholder="BIENVENIDA10, ACTIVA15 o EQUIPO20" autocomplete="off">
+            <div class="form-text mb-3">BIENVENIDA10 se puede usar una vez por cliente. Los cupones no se acumulan. El descuento mostrado es estimado y el servidor vuelve a validar las condiciones antes de procesar.</div>
+            <div class="d-flex justify-content-between"><span>Subtotal</span><span id="resSubtotal">S/. 0.00</span></div>
+            <div class="d-flex justify-content-between text-success">
+              <span><i class="bi bi-tag-fill me-1"></i><span id="resDescuentoLabel">Descuento aplicado</span></span>
+              <span id="resDescuento">- S/. 0.00</span>
+            </div>
+            <div class="d-flex justify-content-between fw-bold fs-4 mt-2"><span>Total</span><span id="resTotal">S/. 0.00</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comprobante -->
+    <div id="vistaExito" class="d-none">
+      <div class="card shadow-sm mx-auto" style="max-width: 560px;">
+        <div class="card-body p-4 text-center">
+          <i class="bi bi-check-circle-fill display-1 text-success"></i>
+          <h2 class="h3 fw-bold mt-2">¡Pago efectuado con éxito!</h2>
+          <p class="text-muted">Pedido <strong>#<span id="okPedido"></span></strong> · <span id="okFecha"></span></p>
+          <p id="okEquipo" class="small text-info d-none"></p>
+          <ul class="list-group list-group-flush text-start mb-3">
+            <li class="list-group-item d-flex justify-content-between"><span>Método de pago</span><strong id="okMetodo"></strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span>Referencia</span><code id="okReferencia"></code></li>
+            <li class="list-group-item d-flex justify-content-between"><span>Entrega</span><span id="okEntrega"></span></li>
+            <li class="list-group-item d-flex justify-content-between"><span>Subtotal</span><span id="okSubtotal"></span></li>
+            <li class="list-group-item d-flex justify-content-between text-success"><span>Descuento</span><span id="okDescuento"></span></li>
+            <li class="list-group-item d-flex justify-content-between fs-5"><strong>Total pagado</strong><strong id="okTotal"></strong></li>
+          </ul>
+          <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+            <a th:href="@{/mis-pedidos}" class="btn btn-dark">Ver mis pedidos</a>
+            <a th:href="@{/}" class="btn btn-outline-dark">Seguir comprando</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/layout :: footer}"></footer>
+  <th:block th:replace="~{fragments/layout :: scripts(false)}"></th:block>
+  <script th:src="@{/js/checkout.js}"></script>
+</body>
+</html>

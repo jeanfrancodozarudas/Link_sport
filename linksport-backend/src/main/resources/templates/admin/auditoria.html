@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Auditoría')}"></head>
+<body class="bg-light"><nav th:replace="~{fragments/layout :: navbar(false)}"></nav>
+<main class="container py-4"><h1 class="h3 fw-bold mb-4">Cambios de precios e inventario</h1>
+<div class="table-responsive bg-white rounded shadow-sm"><table class="table table-striped align-middle mb-0">
+<thead><tr><th>Fecha</th><th>Administrador</th><th>Producto</th><th>Campo</th><th>Antes</th><th>Después</th><th>Motivo</th></tr></thead>
+<tbody><tr th:each="c : ${cambios}"><td th:text="${#temporals.format(c.fecha(),'dd/MM/yyyy HH:mm')}">fecha</td><td th:text="${c.actor()}">actor</td><td th:text="${c.productoNombre()}">Producto</td><td th:text="${c.campo()}">PRECIO</td><td th:text="${c.valorAnterior()}">0</td><td th:text="${c.valorNuevo()}">0</td><td th:text="${c.motivo()}">Motivo</td></tr>
+<tr th:if="${#lists.isEmpty(cambios)}"><td colspan="7" class="text-center text-muted py-4">Aún no se registraron modificaciones.</td></tr></tbody>
+</table></div></main><footer th:replace="~{fragments/layout :: footer}"></footer><th:block th:replace="~{fragments/layout :: scripts(false)}"></th:block></body></html>

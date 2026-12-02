@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Suscriptores')}"></head>
+<body class="bg-light">
+  <nav th:replace="~{fragments/layout :: navbar(false)}"></nav>
+
+  <main class="container py-4">
+    <h1 class="h3 fw-bold mb-3"><i class="bi bi-envelope-heart me-2"></i>Suscriptores</h1>
+
+    <div class="alert alert-info" th:if="${#lists.isEmpty(suscripciones)}">Aún no hay suscriptores.</div>
+
+    <div class="card shadow-sm" th:unless="${#lists.isEmpty(suscripciones)}">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0">
+          <thead class="tabla-cabecera">
+            <tr><th>ID</th><th>Nombre</th><th>Celular</th><th>Nacimiento</th><th>Correo</th><th>Fecha de suscripción</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="s : ${suscripciones}">
+              <td th:text="${s.id}">1</td>
+              <td class="fw-semibold" th:text="${s.nombre}">Nombre</td>
+              <td th:text="${s.celular}">999999999</td>
+              <td th:text="${s.fechaNacimiento}">2000-01-01</td>
+              <td th:text="${s.correo}">correo</td>
+              <td th:text="${#temporals.format(s.fechaSuscripcion, 'dd/MM/yyyy HH:mm')}">fecha</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/layout :: footer}"></footer>
+  <th:block th:replace="~{fragments/layout :: scripts(false)}"></th:block>
+</body>
+</html>

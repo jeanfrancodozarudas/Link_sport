@@ -1,0 +1,16 @@
+﻿<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Equipos y personalizaci&oacute;n')}"></head>
+<body th:data-auth="${autenticado}" th:data-ctx="@{/}">
+  <nav th:replace="~{fragments/layout :: navbar(true)}"></nav>
+  <main>
+    <section class="teams-hero"><div class="teams-hero-copy"><p class="eyebrow">LINK SPORT / PARA JUGAR EN EQUIPO</p><h1>SU IDENTIDAD.<br><em>SU UNIFORME.</em></h1><p>Prendas deportivas personalizables para clubes, academias, colegios y grupos.</p><a class="btn btn-ls-primary" th:href="@{/catalogo}">Elige las prendas <i class="bi bi-arrow-right"></i></a></div><div class="teams-hero-art" role="img" aria-label="Ropa de entrenamiento Link Sport en negro y amarillo"></div></section>
+    <section class="team-steps section-wrap"><div class="section-heading"><div><p class="eyebrow">PEDIDOS COLECTIVOS</p><h2>Todos listos para salir.</h2></div><p>Arma el pedido desde el carrito y confirma los detalles en el checkout.</p></div>
+      <div class="steps-grid"><article><span>01</span><i class="bi bi-bag"></i><h3>Elige el modelo</h3><p>Explora prendas habilitadas para personalizaci&oacute;n y selecciona talla y color.</p></article><article><span>02</span><i class="bi bi-people"></i><h3>Completa 10 o m&aacute;s</h3><p>Agrega las unidades elegibles de tu equipo. Cada participante puede tener una variante distinta.</p></article><article><span>03</span><i class="bi bi-type"></i><h3>Agrega los nombres</h3><p>En el detalle de una prenda personalizable puedes indicar el nombre y n&uacute;mero.</p></article><article><span>04</span><i class="bi bi-ticket-perforated"></i><h3>Aplica EQUIPO20</h3><p>Si cumples las condiciones del pedido colectivo, agrega el cup&oacute;n en el checkout. El descuento aplica a prendas elegibles.</p></article></div>
+      <div class="team-note"><i class="bi bi-info-circle"></i><span>La personalizaci&oacute;n inicia una vez aprobado el pago y tiene un recargo de S/ 15 por prenda personalizada. Revisa tallas, nombres y n&uacute;meros antes de confirmar.</span></div>
+      <a class="btn btn-ls-primary" th:href="@{/catalogo}">Arma tu pedido <i class="bi bi-arrow-right"></i></a>
+    </section>
+  </main>
+  <footer th:replace="~{fragments/layout :: footer}"></footer><th:block th:replace="~{fragments/layout :: carrito}"></th:block><th:block th:replace="~{fragments/layout :: scripts(true)}"></th:block>
+</body>
+</html>

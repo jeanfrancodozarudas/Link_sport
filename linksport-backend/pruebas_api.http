@@ -1,0 +1,231 @@
+### ==========================================================================
+### PRUEBAS DE LA API REST CON JWT  (extensión "REST Client" de VS Code)
+### Usuarios de prueba:
+###   ADMIN    -> admin@linksport.com    / Admin123*
+###   VENDEDOR -> vendedor@linksport.com / Vendedor123*
+###   CLIENTE  -> cliente@linksport.com  / Cliente123*
+### ==========================================================================
+
+@host = http://localhost:8080
+
+### 1) Login ADMIN
+# @name loginAdmin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "admin@linksport.com", "password": "Admin123*" }
+
+###
+@tokenAdmin = {{loginAdmin.response.body.$.token}}
+
+### 2) Login VENDEDOR
+# @name loginVendedor
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "vendedor@linksport.com", "password": "Vendedor123*" }
+
+###
+@tokenVendedor = {{loginVendedor.response.body.$.token}}
+
+### 3) Login CLIENTE
+# @name loginCliente
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "cliente@linksport.com", "password": "Cliente123*" }
+
+###
+@tokenCliente = {{loginCliente.response.body.$.token}}
+
+### 4) Login con contraseña incorrecta -> 401
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "admin@linksport.com", "password": "incorrecta1" }
+
+### 5) Login con datos inválidos -> 400
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "no-es-correo", "password": "" }
+
+### 6) Registro público (siempre crea rol CLIENTE) -> 201
+POST {{host}}/api/auth/registro
+Content-Type: application/json
+
+{ "nombre": "Ana Torres", "correo": "ana@correo.com", "password": "Clave1234",
+  "deportesPractica": ["RUNNING", "CICLISMO"] }
+
+### 7) Catálogo público (sin token) -> 200
+GET {{host}}/api/productos
+
+### Catálogo filtrado por deporte, clima y atributos técnicos
+GET {{host}}/api/productos?deporte=CICLISMO&clima=LLUVIA&impermeable=true
+
+### 8) VENDEDOR crea producto -> 201
+POST {{host}}/api/productos
+Content-Type: application/json
+Authorization: Bearer {{tokenVendedor}}
+
+{ "nombre": "Buzo Térmico Pro", "categoriaId": 1, "precio": 159.90, "stock": 15,
+  "imagenSrc": "imagenes/catalogo/linksport-legado-03.webp", "destacado": false,
+  "deportes": ["RUNNING", "CICLISMO"], "actividadesRecomendadas": ["CARRERA", "CICLISMO"],
+  "tipoUso": "ENTRENAMIENTO", "ajuste": "REGULAR", "climas": ["FRIO", "LLUVIA"],
+  "transpirable": true, "elastico": true, "compresivo": false, "impermeable": true,
+  "descripcion": "Buzo térmico ligero para correr y pedalear en días fríos o lluviosos.",
+  "material": "Poliéster técnico y elastano", "publicoObjetivo": "UNISEX",
+  "tallas": ["S", "M", "L", "XL"], "colores": ["Negro"],
+  "imagenes": ["imagenes/catalogo/linksport-legado-03.webp"] }
+
+### 9) VENDEDOR edita producto -> 200
+PUT {{host}}/api/productos/1
+Content-Type: application/json
+Authorization: Bearer {{tokenVendedor}}
+
+{ "nombre": "Zapatillas Running Speed Pro", "categoriaId": 1, "precio": 239.90, "stock": 18,
+  "imagenSrc": "imagenes/catalogo/linksport-legado-01.webp", "destacado": true,
+  "deportes": ["RUNNING"], "actividadesRecomendadas": ["CARRERA"],
+  "tipoUso": "ENTRENAMIENTO", "ajuste": "REGULAR", "climas": ["CALIDO", "TEMPLADO"],
+  "transpirable": true, "elastico": false, "compresivo": false, "impermeable": false,
+  "descripcion": "Calzado ligero para correr y entrenar en superficies urbanas.",
+  "material": "Malla textil y suela sintética", "publicoObjetivo": "UNISEX",
+  "tallas": ["38", "39", "40", "41", "42"], "colores": ["Gris"],
+  "imagenes": ["imagenes/catalogo/linksport-legado-01.webp"] }
+
+### 10) VENDEDOR intenta ELIMINAR producto -> 403 (solo ADMIN elimina)
+DELETE {{host}}/api/productos/12
+Authorization: Bearer {{tokenVendedor}}
+
+### 11) ADMIN elimina producto -> 204 (409 si tiene ventas asociadas)
+DELETE {{host}}/api/productos/12
+Authorization: Bearer {{tokenAdmin}}
+
+### 12) CLIENTE intenta crear producto -> 403
+POST {{host}}/api/productos
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "nombre": "No permitido", "categoriaId": 1, "precio": 50, "stock": 5,
+  "imagenSrc": "imagenes/catalogo/linksport-legado-03.webp", "destacado": false,
+  "deportes": ["RUNNING"], "actividadesRecomendadas": ["CARRERA"],
+  "tipoUso": "ENTRENAMIENTO", "ajuste": "REGULAR", "climas": ["TEMPLADO"],
+  "descripcion": "Producto de prueba con datos válidos para revisar los permisos.",
+  "material": "Poliéster técnico", "publicoObjetivo": "UNISEX" }
+
+### 13) Crear producto SIN token -> 401
+POST {{host}}/api/productos
+Content-Type: application/json
+
+{ "nombre": "Sin token", "categoriaId": 1, "precio": 50, "stock": 5, "imagenSrc": "imagenes/producto3.jpg" }
+
+### 14) Producto inválido -> 400 con detalle por campo
+POST {{host}}/api/productos
+Content-Type: application/json
+Authorization: Bearer {{tokenAdmin}}
+
+{ "nombre": "ab", "categoriaId": 1, "precio": -5, "stock": -1, "imagenSrc": "" }
+
+### ---------------- PAGOS (pasarela simulada) ----------------
+
+### 15) CLIENTE paga con TARJETA DE CRÉDITO -> 201 (10% de descuento aplicado por el servidor)
+POST {{host}}/api/ventas
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "items": [ { "productoId": 1, "cantidad": 2 }, { "productoId": 5, "cantidad": 1 } ],
+  "pago": { "metodo": "TARJETA_CREDITO", "titular": "JUAN PEREZ",
+            "numeroTarjeta": "4111111111111111", "vencimiento": "12/30", "cvv": "123" } }
+
+### 16) Pago con YAPE -> 201
+POST {{host}}/api/ventas
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "items": [ { "productoId": 2, "cantidad": 1 } ],
+  "pago": { "metodo": "YAPE", "identificadorBilletera": "987654321", "codigoAprobacion": "123456" } }
+
+### Pedido colectivo de equipo con camiseta personalizada -> 201
+POST {{host}}/api/ventas
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "items": [ { "productoId": 6, "cantidad": 2, "nombrePersonalizado": "HALCONES", "numeroPersonalizado": 7 } ],
+  "pago": { "metodo": "YAPE", "identificadorBilletera": "987654321", "codigoAprobacion": "123456" },
+  "pedidoEquipo": true, "nombreEquipo": "Halcones", "participantesEquipo": 2 }
+
+### 17) Pago con PAYPAL -> 201
+POST {{host}}/api/ventas
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "items": [ { "productoId": 3, "cantidad": 1 } ],
+  "pago": { "metodo": "PAYPAL", "identificadorBilletera": "juan@correo.com" } }
+
+### 18) Tarjeta de DÉBITO -> 201
+POST {{host}}/api/ventas
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "items": [ { "productoId": 4, "cantidad": 1 } ],
+  "pago": { "metodo": "TARJETA_DEBITO", "titular": "JUAN PEREZ",
+            "numeroTarjeta": "5555555555554444", "vencimiento": "12/30", "cvv": "123" } }
+
+### 19) Tarjeta RECHAZADA por el banco -> 409 (no se guarda la venta ni baja el stock)
+POST {{host}}/api/ventas
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "items": [ { "productoId": 1, "cantidad": 1 } ],
+  "pago": { "metodo": "TARJETA_CREDITO", "titular": "JUAN PEREZ",
+            "numeroTarjeta": "4000000000000002", "vencimiento": "12/30", "cvv": "123" } }
+
+### 20) Número de tarjeta inválido (falla Luhn) -> 409 con errores.numeroTarjeta
+POST {{host}}/api/ventas
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "items": [ { "productoId": 1, "cantidad": 1 } ],
+  "pago": { "metodo": "TARJETA_CREDITO", "titular": "JUAN PEREZ",
+            "numeroTarjeta": "4111111111111112", "vencimiento": "12/30", "cvv": "123" } }
+
+### 21) Sin método de pago -> 400
+POST {{host}}/api/ventas
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "items": [ { "productoId": 1, "cantidad": 1 } ], "pago": { } }
+
+### 22) Más cantidad que el stock -> 409
+POST {{host}}/api/ventas
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{ "items": [ { "productoId": 1, "cantidad": 20 }, { "productoId": 1, "cantidad": 20 } ],
+  "pago": { "metodo": "YAPE", "identificadorBilletera": "987654321", "codigoAprobacion": "123456" } }
+
+### ---------------- CONSULTAS ----------------
+
+### 23) Mis ventas (cada uno ve solo las suyas) -> 200
+GET {{host}}/api/ventas/mias
+Authorization: Bearer {{tokenCliente}}
+
+### 24) Todas las ventas: VENDEDOR -> 200
+GET {{host}}/api/ventas
+Authorization: Bearer {{tokenVendedor}}
+
+### 25) Todas las ventas: CLIENTE -> 403
+GET {{host}}/api/ventas
+Authorization: Bearer {{tokenCliente}}
+
+### 26) Listar usuarios: ADMIN -> 200 (sin contraseñas)
+GET {{host}}/api/usuarios
+Authorization: Bearer {{tokenAdmin}}
+
+### 27) Listar usuarios: VENDEDOR -> 403
+GET {{host}}/api/usuarios
+Authorization: Bearer {{tokenVendedor}}
+
+### 28) Token manipulado -> 401
+GET {{host}}/api/ventas/mias
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJoYWNrZXIifQ.firma-falsa

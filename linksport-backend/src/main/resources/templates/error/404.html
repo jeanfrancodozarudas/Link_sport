@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('No encontrado')}"></head>
+<body class="bg-light">
+  <nav th:replace="~{fragments/layout :: navbar(false)}"></nav>
+  <main class="container py-5 text-center">
+    <i class="bi bi-search display-1 text-secondary"></i>
+    <h1 class="fw-bold mt-3">404 · No encontrado</h1>
+    <p class="text-muted" th:text="${detalle} ?: 'La página o el recurso que buscas no existe.'">Mensaje</p>
+    <a th:href="@{/}" class="btn btn-dark">Volver al inicio</a>
+  </main>
+  <footer th:replace="~{fragments/layout :: footer}"></footer>
+  <th:block th:replace="~{fragments/layout :: scripts(false)}"></th:block>
+</body>
+</html>

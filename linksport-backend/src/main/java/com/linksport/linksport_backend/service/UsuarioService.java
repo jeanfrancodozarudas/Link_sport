@@ -1,42 +1,89 @@
 package com.linksport.linksport_backend.service;
-import com.linksport.linksport_backend.controller.AuthDatos;
-import com.linksport.linksport_backend.model.*;
+
+import com.linksport.linksport_backend.dto.UsuarioResponse;
+import com.linksport.linksport_backend.exception.RecursoNoEncontradoException;
+import com.linksport.linksport_backend.exception.ReglaNegocioException;
+import com.linksport.linksport_backend.model.Rol;
+import com.linksport.linksport_backend.model.Deporte;
+import com.linksport.linksport_backend.model.Usuario;
 import com.linksport.linksport_backend.repository.UsuarioRepository;
-import com.linksport.linksport_backend.security.UsuarioActual;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-import java.util.*;
+
+import java.util.List;
+import java.util.Set;
+import java.util.LinkedHashSet;
 
 @Service
+@Transactional(readOnly = true)
 public class UsuarioService {
-    private final UsuarioRepository usuarios;
-    private final PasswordEncoder passwords;
-    private final String passwordFicticio;
-    public UsuarioService(UsuarioRepository usuarios, PasswordEncoder passwords) {
-        this.usuarios=usuarios; this.passwords=passwords; passwordFicticio=passwords.encode(UUID.randomUUID().toString());
+
+    private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+        this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
     }
+
+    /** Registro público: SIEMPRE crea un usuario con rol CLIENTE (nadie se auto-asigna ADMIN). */
     @Transactional
-    public Usuario registrar(AuthDatos.Registro datos) {
-        String correo = normalizar(datos.correo());
-        if (usuarios.existsByCorreoIgnoreCase(correo)) throw new ResponseStatusException(HttpStatus.CONFLICT, "No se pudo registrar ese correo. Prueba iniciar sesión o usa otro correo.");
-        if (datos.nombre().trim().length() < 3 || datos.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Revisa el nombre y la contraseña (máximo 72 bytes).");
-        var u = new Usuario(null, datos.nombre().trim(), correo, passwords.encode(datos.password()));
-        u.setRol(Rol.CLIENTE); return usuarios.saveAndFlush(u);
+    public UsuarioResponse registrar(String nombre, String correo, String passwordPlano) {
+        return registrar(nombre, correo, passwordPlano, Set.of());
     }
-    @Transactional(readOnly=true)
-    public Usuario autenticar(AuthDatos.Login datos) {
-        if (datos.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Correo o contraseña incorrectos.");
-        var encontrado=usuarios.findByCorreoIgnoreCase(normalizar(datos.correo()));
-        boolean coincide=passwords.matches(datos.password(), encontrado.map(Usuario::getPassword).orElse(passwordFicticio));
-        if (encontrado.isEmpty() || !coincide || !encontrado.get().isActivo())
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos.");
-        return encontrado.get();
+
+    @Transactional
+    public UsuarioResponse registrar(String nombre, String correo, String passwordPlano, Set<Deporte> deportesPractica) {
+        String correoNormalizado = correo.trim().toLowerCase();
+        if (usuarioRepository.existsByCorreoIgnoreCase(correoNormalizado)) {
+            throw new ReglaNegocioException("correo", "Ya existe una cuenta registrada con ese correo.");
+        }
+        Usuario u = new Usuario(nombre.trim(), correoNormalizado, passwordEncoder.encode(passwordPlano), Rol.CLIENTE);
+        u.setDeportesPractica(deportesPractica);
+        return UsuarioResponse.de(usuarioRepository.save(u));
     }
-    @Transactional public void cerrarSesion(Long id) { usuarios.revocarTokens(id); }
-    @Transactional(readOnly=true) public List<UsuarioActual> obtenerTodos() { return usuarios.findAll().stream().map(UsuarioActual::de).toList(); }
-    private String normalizar(String correo) { return correo.trim().toLowerCase(Locale.ROOT); }
+
+    public Set<Deporte> obtenerDeportesPractica(String correo) {
+        return usuarioRepository.findByCorreoIgnoreCase(correo)
+                .map(u -> Set.copyOf(u.getDeportesPractica())).orElseGet(Set::of);
+    }
+
+    @Transactional
+    public void actualizarDeportesPractica(String correo, Set<Deporte> deportesPractica) {
+        Usuario u = usuarioRepository.findByCorreoIgnoreCase(correo)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado."));
+        u.setDeportesPractica(new LinkedHashSet<>(deportesPractica == null ? Set.of() : deportesPractica));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<UsuarioResponse> listar() {
+        return usuarioRepository.findAllByOrderByIdAsc().stream().map(UsuarioResponse::de).toList();
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public void cambiarRol(Long id, Rol nuevoRol, String correoActual) {
+        Usuario u = buscar(id);
+        if (u.getCorreo().equalsIgnoreCase(correoActual)) {
+            throw new ReglaNegocioException("No puedes cambiar tu propio rol.");
+        }
+        u.setRol(nuevoRol);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public void alternarActivo(Long id, String correoActual) {
+        Usuario u = buscar(id);
+        if (u.getCorreo().equalsIgnoreCase(correoActual)) {
+            throw new ReglaNegocioException("No puedes desactivar tu propia cuenta.");
+        }
+        u.setActivo(!u.isActivo());
+    }
+
+    private Usuario buscar(Long id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario con id " + id + "."));
+    }
 }

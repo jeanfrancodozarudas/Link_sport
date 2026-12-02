@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Inventario online')}"></head>
+<body class="bg-light"><nav th:replace="~{fragments/layout :: navbar(false)}"></nav>
+<main class="container py-4"><h1 class="h3 fw-bold mb-3">Inventario para ventas en línea</h1>
+  <div th:replace="~{fragments/layout :: mensajes}"></div>
+  <p class="text-secondary">Actualiza existencias por talla y color. Cada ajuste queda registrado con responsable, fecha y motivo.</p>
+  <section class="card mb-3" th:each="p : ${productos}">
+    <div class="card-header d-flex justify-content-between"><strong th:text="${p.nombre()}">Producto</strong><span>Disponible: <b th:text="${p.stock()}">0</b></span></div>
+    <div class="card-body">
+      <div th:each="v : ${p.variantes()}" class="row g-2 align-items-center border-bottom py-2">
+        <div class="col-4 col-md-2 fw-semibold" th:text="${v.talla()}">M</div>
+        <div class="col-8 col-md-2" th:text="${v.color()}">Negro</div>
+        <div class="col-4 col-md-2 small">Stock: <strong th:text="${v.stock()}">0</strong></div>
+        <form class="col-8 col-md-6 row g-2" th:action="@{/admin/inventario/{id}(id=${v.id()})}" method="post">
+          <div class="col-3"><input type="number" class="form-control form-control-sm" name="stock" min="0" max="100000" th:value="${v.stock()}" required aria-label="Nuevo stock"></div>
+          <div class="col-6"><input type="text" class="form-control form-control-sm" name="motivo" maxlength="250" placeholder="Motivo del ajuste" required></div>
+          <div class="col-3"><button class="btn btn-sm btn-outline-dark">Guardar</button></div>
+        </form>
+      </div>
+      <p class="text-muted small mb-0" th:if="${#lists.isEmpty(p.variantes())}">Este producto no tiene variantes de talla y color configuradas.</p>
+    </div>
+  </section>
+</main><footer th:replace="~{fragments/layout :: footer}"></footer><th:block th:replace="~{fragments/layout :: scripts(false)}"></th:block></body></html>

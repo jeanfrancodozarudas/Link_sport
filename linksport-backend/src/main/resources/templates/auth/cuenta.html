@@ -1,0 +1,20 @@
+﻿<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mi cuenta')}"></head>
+<body>
+  <nav th:replace="~{fragments/layout :: navbar(false)}"></nav>
+  <main class="account-page section-wrap">
+    <header class="account-heading"><p class="eyebrow">LINK SPORT / ESPACIO PERSONAL</p><h1>Mi cuenta</h1><p>Tu actividad, preferencias y pedidos en un solo lugar.</p></header>
+    <section class="account-welcome"><div><span class="account-avatar"><i class="bi bi-person"></i></span><div><p class="eyebrow">HOLA</p><h2 th:text="${cliente.nombre}">Cliente</h2><p th:text="${cliente.correo}">correo</p></div></div><a th:href="@{/mi-perfil}" class="btn btn-ls-light">Editar perfil deportivo <i class="bi bi-arrow-right"></i></a></section>
+    <div class="account-card-grid">
+      <a class="account-card" th:href="@{/mis-pedidos}"><span class="account-card-icon"><i class="bi bi-box-seam"></i></span><span class="account-card-title">Mis pedidos</span><span class="account-card-copy">Consulta estado, detalle y solicitudes disponibles.</span><strong th:text="${#lists.size(pedidos)} + ' pedidos'">0 pedidos</strong><i class="bi bi-arrow-up-right account-card-arrow"></i></a>
+      <a class="account-card" th:href="@{/mi-perfil}"><span class="account-card-icon"><i class="bi bi-activity"></i></span><span class="account-card-title">Mis deportes</span><span class="account-card-copy">Ajusta tus actividades para recibir recomendaciones.</span><strong th:text="${#sets.size(deportesSeleccionados)} + ' actividades elegidas'">0 actividades</strong><i class="bi bi-arrow-up-right account-card-arrow"></i></a>
+      <a class="account-card" th:href="@{/mi-perfil}"><span class="account-card-icon"><i class="bi bi-bell"></i></span><span class="account-card-title">Avisos de talla</span><span class="account-card-copy">Revisa las alertas de prendas que volvieron a estar disponibles.</span><strong th:text="${#lists.size(avisosStock)} + ' avisos'">0 avisos</strong><i class="bi bi-arrow-up-right account-card-arrow"></i></a>
+      <div class="account-card coupon-account-card"><span class="account-card-icon"><i class="bi bi-ticket-perforated"></i></span><span class="account-card-title">Tu cup&oacute;n de bienvenida</span><span class="account-card-copy" th:if="${primeraCompra}">Usa BIENVENIDA10 en tu primera compra. No acumulable y sujeto a las condiciones de la colecci&oacute;n.</span><span class="account-card-copy" th:unless="${primeraCompra}">El cup&oacute;n de bienvenida se aplica una sola vez en la primera compra.</span><strong th:if="${primeraCompra}">10% EN TU PRIMER PEDIDO</strong><strong th:unless="${primeraCompra}">Gracias por elegir Link Sport</strong></div>
+      <div class="account-card"><span class="account-card-icon"><i class="bi bi-person-vcard"></i></span><span class="account-card-title">Datos personales</span><span class="account-card-copy">Nombre y correo de tu cuenta.</span><strong th:text="${cliente.nombre}">Nombre completo</strong><small th:text="${cliente.correo}">correo</small></div>
+    </div>
+    <section class="account-next"><div><p class="eyebrow">SIGUIENTE PASO</p><h2>Encuentra tu pr&oacute;xima favorita.</h2></div><a class="btn btn-ls-primary" th:href="@{/catalogo}">Explorar prendas <i class="bi bi-arrow-right"></i></a></section>
+  </main>
+  <footer th:replace="~{fragments/layout :: footer}"></footer><th:block th:replace="~{fragments/layout :: scripts(false)}"></th:block>
+</body>
+</html>

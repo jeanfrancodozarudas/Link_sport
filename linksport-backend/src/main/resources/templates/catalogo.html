@@ -1,0 +1,74 @@
+﻿<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cat&aacute;logo deportivo')}"></head>
+<body th:data-auth="${autenticado}" th:data-ctx="@{/}">
+  <nav th:replace="~{fragments/layout :: navbar(true)}"></nav>
+  <main class="catalog-page">
+    <header class="catalog-heading">
+      <div><p class="eyebrow">LINK SPORT / MULTIMARCA / LIMA</p><h1 th:text="${filtroCategoria != null ? filtroCategoria : (soloOfertas ? 'Ofertas' : (filtroMarca != null ? filtroMarca : (filtroPublico != null ? filtroPublico.etiqueta : 'Ropa deportiva')))}">Ropa deportiva</h1>
+      <p>Modelos deportivos de referencia, precios en soles y existencias de demostraci&oacute;n.</p></div>
+      <span class="catalog-count" th:text="${#lists.size(productosCatalogo)} + ' productos'">60 productos</span>
+    </header>
+    <div class="catalog-toolbar">
+      <form class="catalog-search" th:action="@{/catalogo}" method="get">
+        <label class="visually-hidden" for="catalogQ">Buscar productos</label><i class="bi bi-search"></i><input id="catalogQ" type="search" name="q" th:value="${filtroQ}" placeholder="Busca una prenda, deporte o material">
+        <input type="hidden" name="publicoObjetivo" th:if="${filtroPublico != null}" th:value="${filtroPublico}">
+        <input type="hidden" name="categoria" th:if="${filtroCategoria != null}" th:value="${filtroCategoria}">
+        <input type="hidden" name="marca" th:if="${filtroMarca != null}" th:value="${filtroMarca}">
+        <input type="hidden" name="ofertas" th:if="${soloOfertas}" value="true"><button type="submit" class="btn btn-ls-primary">Buscar</button>
+      </form>
+      <button class="filter-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#filtrosCatalogo"><i class="bi bi-sliders"></i> Filtros</button>
+    </div>
+    <div class="catalog-layout">
+      <aside class="catalog-filters">
+        <div class="filter-title"><h2>Filtrar</h2><a th:href="@{/catalogo}">Limpiar</a></div>
+        <form th:action="@{/catalogo}" method="get" class="filter-form">
+          <input type="hidden" name="q" th:if="${filtroQ != null}" th:value="${filtroQ}">
+          <details open><summary>Colecci&oacute;n</summary>
+            <select class="form-select" name="publicoObjetivo"><option value="">Todos</option><option th:each="op : ${T(com.linksport.linksport_backend.model.PublicoObjetivo).values()}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroPublico == op}">Unisex</option></select>
+          </details>
+          <details open><summary>Deporte</summary><select class="form-select" name="deporte"><option value="">Todos</option><option th:each="op : ${deportes}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroDeporte == op}">Running</option></select></details>
+          <details><summary>Categor&iacute;a</summary><select class="form-select" name="categoria"><option value="">Todas</option><option th:each="op : ${categorias}" th:value="${op}" th:text="${op}" th:selected="${filtroCategoria == op}">Accesorios</option></select></details>
+          <details open><summary>Marca</summary><select class="form-select" name="marca"><option value="">Todas las marcas</option><option th:each="op : ${marcas}" th:value="${op}" th:text="${op}" th:selected="${filtroMarca == op}">Nike</option></select></details>
+          <details><summary>Actividad recomendada</summary><select class="form-select" name="actividad"><option value="">Todas</option><option th:each="op : ${actividades}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroActividad == op}">Carrera</option></select></details>
+          <details><summary>Uso, ajuste y clima</summary>
+            <select class="form-select mb-2" name="tipoUso"><option value="">Todo tipo de uso</option><option th:each="op : ${tiposUso}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroTipoUso == op}">Entrenamiento</option></select>
+            <select class="form-select mb-2" name="ajuste"><option value="">Todos los ajustes</option><option th:each="op : ${ajustes}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroAjuste == op}">Regular</option></select>
+            <select class="form-select" name="clima"><option value="">Todo clima</option><option th:each="op : ${climas}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroClima == op}">Templado</option></select>
+          </details>
+          <details open><summary>Caracter&iacute;sticas</summary>
+            <label class="filter-check"><input type="checkbox" name="transpirable" value="true" th:checked="${filtroTranspirable}"> Transpirable</label>
+            <label class="filter-check"><input type="checkbox" name="elastico" value="true" th:checked="${filtroElastico}"> El&aacute;stica</label>
+            <label class="filter-check"><input type="checkbox" name="compresivo" value="true" th:checked="${filtroCompresivo}"> Compresi&oacute;n</label>
+            <label class="filter-check"><input type="checkbox" name="impermeable" value="true" th:checked="${filtroImpermeable}"> Impermeable</label>
+            <label class="filter-check"><input type="checkbox" name="ofertas" value="true" th:checked="${soloOfertas}"> Solo ofertas</label>
+          </details>
+          <button class="btn btn-ls-primary w-100" type="submit">Ver resultados</button>
+        </form>
+      </aside>
+      <div class="offcanvas offcanvas-start mobile-filter-panel" tabindex="-1" id="filtrosCatalogo" aria-labelledby="filtrosTitulo">
+        <div class="offcanvas-header"><h2 class="offcanvas-title" id="filtrosTitulo">Filtrar productos</h2><button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button></div>
+        <div class="offcanvas-body"><form th:action="@{/catalogo}" method="get" class="filter-form">
+          <input type="hidden" name="q" th:if="${filtroQ != null}" th:value="${filtroQ}">
+          <details open><summary>Colecci&oacute;n</summary><select class="form-select" name="publicoObjetivo"><option value="">Todas</option><option th:each="op : ${T(com.linksport.linksport_backend.model.PublicoObjetivo).values()}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroPublico == op}">Unisex</option></select></details>
+          <details open><summary>Deporte</summary><select class="form-select" name="deporte"><option value="">Todos</option><option th:each="op : ${deportes}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroDeporte == op}">Running</option></select></details>
+          <details><summary>Categor&iacute;a</summary><select class="form-select" name="categoria"><option value="">Todas</option><option th:each="op : ${categorias}" th:value="${op}" th:text="${op}" th:selected="${filtroCategoria == op}">Accesorios</option></select></details>
+          <details open><summary>Marca</summary><select class="form-select" name="marca"><option value="">Todas las marcas</option><option th:each="op : ${marcas}" th:value="${op}" th:text="${op}" th:selected="${filtroMarca == op}">Nike</option></select></details>
+          <details><summary>Actividad recomendada</summary><select class="form-select" name="actividad"><option value="">Todas</option><option th:each="op : ${actividades}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroActividad == op}">Carrera</option></select></details>
+          <details><summary>Uso, ajuste y clima</summary><select class="form-select mb-2" name="tipoUso"><option value="">Todo tipo de uso</option><option th:each="op : ${tiposUso}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroTipoUso == op}">Entrenamiento</option></select><select class="form-select mb-2" name="ajuste"><option value="">Todos los ajustes</option><option th:each="op : ${ajustes}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroAjuste == op}">Regular</option></select><select class="form-select" name="clima"><option value="">Todo clima</option><option th:each="op : ${climas}" th:value="${op}" th:text="${op.etiqueta}" th:selected="${filtroClima == op}">Templado</option></select></details>
+          <details open><summary>Caracter&iacute;sticas</summary><label class="filter-check"><input type="checkbox" name="transpirable" value="true" th:checked="${filtroTranspirable}"> Transpirable</label><label class="filter-check"><input type="checkbox" name="elastico" value="true" th:checked="${filtroElastico}"> El&aacute;stica</label><label class="filter-check"><input type="checkbox" name="compresivo" value="true" th:checked="${filtroCompresivo}"> Compresi&oacute;n</label><label class="filter-check"><input type="checkbox" name="impermeable" value="true" th:checked="${filtroImpermeable}"> Impermeable</label><label class="filter-check"><input type="checkbox" name="ofertas" value="true" th:checked="${soloOfertas}"> Solo ofertas</label></details>
+          <button class="btn btn-ls-primary w-100" type="submit" data-bs-dismiss="offcanvas">Aplicar filtros</button>
+        </form></div>
+      </div>
+      <section class="catalog-results" aria-label="Productos">
+        <div class="catalog-sort-row"><span>Productos seleccionados para tu pr&oacute;ximo movimiento</span><span class="catalog-count" th:text="${#lists.size(productosCatalogo)} + ' resultados'">0 resultados</span></div>
+        <div class="row row-cols-2 row-cols-xl-3 g-3 g-lg-4 product-grid" th:if="${not #lists.isEmpty(productosCatalogo)}">
+          <th:block th:each="p : ${productosCatalogo}"><th:block th:replace="~{fragments/layout :: tarjeta(${p})}"></th:block></th:block>
+        </div>
+        <div class="catalog-no-results" th:if="${#lists.isEmpty(productosCatalogo)}"><i class="bi bi-search"></i><h2>No encontramos esa combinaci&oacute;n</h2><p>Prueba quitando un filtro o explora toda la colecci&oacute;n.</p><a class="btn btn-ls-primary" th:href="@{/catalogo}">Ver todo el cat&aacute;logo</a></div>
+      </section>
+    </div>
+  </main>
+  <footer th:replace="~{fragments/layout :: footer}"></footer><th:block th:replace="~{fragments/layout :: carrito}"></th:block><th:block th:replace="~{fragments/layout :: scripts(true)}"></th:block>
+</body>
+</html>

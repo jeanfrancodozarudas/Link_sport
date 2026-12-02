@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${producto.nombre()})}"></head>
+<body th:data-auth="${autenticado}" th:data-ctx="@{/}">
+  <nav th:replace="~{fragments/layout :: navbar(true)}"></nav>
+  <main class="container py-4 py-lg-5">
+    <nav aria-label="Ruta de navegación" class="mb-3">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+        <li class="breadcrumb-item"><a th:href="@{/catalogo}">Catálogo</a></li>
+        <li class="breadcrumb-item active" aria-current="page" th:text="${producto.nombre()}">Producto</li>
+      </ol>
+    </nav>
+
+    <article class="row g-4 g-lg-5 align-items-start producto-card ficha-producto">
+      <div class="col-12 col-lg-6">
+        <div class="img-wrap galeria-producto ficha-galeria">
+          <span th:if="${producto.stock() <= 0}" class="badge text-bg-secondary etiqueta">Agotado</span>
+          <span th:if="${producto.enOferta()}" class="badge text-bg-danger etiqueta oferta-etiqueta">Oferta</span>
+          <span th:if="${producto.novedad()}" class="badge text-bg-success etiqueta novedad-etiqueta">Nuevo</span>
+          <img th:each="imagen, st : ${producto.imagenes()}"
+               th:src="${imagen.startsWith('http') ? imagen : (imagen.startsWith('/') ? imagen : '/' + imagen)}"
+               th:alt="${producto.nombre()} + ' · foto ' + (${st.index + 1})"
+               th:class="${st.index == 0} ? 'ficha-imagen galeria-imagen activa' : 'ficha-imagen galeria-imagen d-none'"
+               th:loading="${st.index == 0 ? 'eager' : 'lazy'}">
+          <button th:if="${#lists.size(producto.imagenes()) > 1}" type="button" class="galeria-control anterior" aria-label="Foto anterior" data-galeria="anterior">‹</button>
+          <button th:if="${#lists.size(producto.imagenes()) > 1}" type="button" class="galeria-control siguiente" aria-label="Foto siguiente" data-galeria="siguiente">›</button>
+          <span th:if="${#lists.size(producto.imagenes()) > 1}" class="galeria-contador" th:text="'1 / ' + ${#lists.size(producto.imagenes())}">1 / 3</span>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="ficha-info">
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <span th:if="${producto.destacado()}" class="badge text-bg-light border">Recomendado</span>
+            <span th:if="${producto.novedad()}" class="badge text-bg-success">Nuevo</span>
+            <span th:if="${producto.tipoUso().name() == 'CASUAL'}" class="badge text-bg-light border">Deportivo casual</span>
+          </div>
+          <p class="text-uppercase small text-secondary mb-1" th:text="${producto.categoriaNombre()}">Categoría deportiva</p>
+          <p th:if="${producto.marca() != null}" class="brand-label mb-2" th:text="${producto.marca()}">Nike</p>
+          <h1 class="h2 fw-bold mb-3" th:text="${producto.nombre()}">Nombre del producto</h1>
+          <p class="ficha-precio mb-3">
+            <span th:if="${producto.enOferta()}" class="text-secondary text-decoration-line-through fs-6 me-2">S/. <span th:text="${#numbers.formatDecimal(producto.precioAnterior(), 1, 2, 'POINT')}">0.00</span></span>
+            <strong class="text-dark">S/. <span th:text="${#numbers.formatDecimal(producto.precio(), 1, 2, 'POINT')}">0.00</span></strong>
+            <span th:if="${producto.enOferta()}" class="badge text-bg-danger ms-2" th:text="|-${#numbers.formatDecimal((producto.precioAnterior() - producto.precio()) * 100 / producto.precioAnterior(), 1, 0)}%|">-15%</span>
+          </p>
+          <p class="text-secondary" th:text="${producto.descripcion()}">Descripción completa de la prenda.</p>
+
+          <section class="border-top border-bottom py-3 my-3" aria-label="Características de la prenda">
+            <h2 class="h6 fw-bold">Características deportivas</h2>
+            <dl class="row small mb-0">
+              <dt class="col-5">Deporte recomendado</dt><dd class="col-7"><span th:each="d, st : ${producto.deportes()}" th:text="${d.etiqueta} + (${st.last} ? '' : ', ')">Running</span></dd>
+              <dt class="col-5">Actividad</dt><dd class="col-7"><span th:each="a, st : ${producto.actividadesRecomendadas()}" th:text="${a.etiqueta} + (${st.last} ? '' : ', ')">Carrera</span></dd>
+              <dt class="col-5">Uso y ajuste</dt><dd class="col-7"><span th:text="${producto.tipoUso().etiqueta}">Entrenamiento</span> · <span th:text="${producto.ajuste().etiqueta}">Regular</span></dd>
+              <dt class="col-5">Clima recomendado</dt><dd class="col-7"><span th:each="c, st : ${producto.climas()}" th:text="${c.etiqueta} + (${st.last} ? '' : ', ')">Templado</span></dd>
+              <dt class="col-5">Materiales</dt><dd class="col-7" th:text="${producto.material()}">Poliéster deportivo</dd>
+              <dt class="col-5">Público</dt><dd class="col-7" th:text="${producto.publicoObjetivo().etiqueta}">Unisex</dd>
+            </dl>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <span th:if="${producto.transpirable()}" class="badge text-bg-info">Transpirable</span>
+              <span th:if="${producto.elastico()}" class="badge text-bg-info">Elástica</span>
+              <span th:if="${producto.compresivo()}" class="badge text-bg-primary">Compresión</span>
+              <span th:if="${producto.impermeable()}" class="badge text-bg-secondary">Impermeable</span>
+              <span class="badge text-bg-light border" th:text="${producto.nivelDeportista().etiqueta}">Intermedio</span>
+            </div>
+          </section>
+
+          <div class="producto-card-ficha">
+            <div class="mb-3" th:if="${not #lists.isEmpty(producto.variantes())}">
+              <label class="form-label fw-semibold" th:for="'variante-' + ${producto.id()}">Selecciona talla y color</label>
+              <select class="form-select selector-variante" th:id="'variante-' + ${producto.id()}" required>
+                <option value="">Elige una combinación</option>
+                <option th:each="v : ${producto.variantes()}" th:value="${v.id()}" th:data-stock="${v.stock()}"
+                        th:text="${v.stock() > 0 ? v.talla() + ' · ' + v.color() + ' · ' + v.stock() + ' disponibles' : v.talla() + ' · ' + v.color() + ' · Agotado'}">M · Negro</option>
+              </select>
+              <button th:if="${autenticado}" type="button" class="btn btn-outline-secondary btn-sm mt-2 btn-aviso-stock d-none">Avísame cuando vuelva a estar disponible</button>
+              <a th:unless="${autenticado}" class="small d-inline-block mt-2" th:href="@{/login}">Inicia sesión para recibir avisos cuando vuelva tu talla</a>
+            </div>
+
+            <div th:if="${producto.personalizable()}" class="row g-2 mb-3">
+              <div class="col-8"><label class="form-label small" for="personalizacion-nombre">Nombre para personalizar (opcional)</label><input id="personalizacion-nombre" class="form-control personalizacion-nombre" type="text" maxlength="16" placeholder="Nombre"></div>
+              <div class="col-4"><label class="form-label small" for="personalizacion-numero">Número</label><input id="personalizacion-numero" class="form-control personalizacion-numero" type="number" min="0" max="99" placeholder="10"></div>
+              <div class="col-12 small text-secondary">Personalización: + S/. 15.00 por prenda.</div>
+            </div>
+
+            <p class="small mb-3" th:classappend="${producto.stock() > 0} ? 'text-success' : 'text-danger'">
+              <i class="bi" th:classappend="${producto.stock() > 0} ? ' bi-check-circle' : ' bi-x-circle'"></i>
+              <span th:if="${producto.stock() > 0}" th:text="|Disponible · ${producto.stock()} unidades|">Disponible</span>
+              <span th:if="${producto.stock() <= 0}">Agotado</span>
+            </p>
+            <button type="button" class="btn btn-brand btn-lg w-100 btn-agregar"
+                    th:disabled="${producto.stock() <= 0}"
+                    th:data-id="${producto.id()}" th:data-nombre="${producto.nombre()}"
+                    th:data-precio="${producto.precio()}" th:data-imagen="@{${producto.imagenUrl()}}"
+                    th:data-stock="${producto.stock()}" th:data-tiene-variantes="${not #lists.isEmpty(producto.variantes())}"
+                    th:data-personalizable="${producto.personalizable()}" th:data-oferta="${producto.enOferta()}">
+              <i class="bi bi-bag-plus me-2"></i>Agregar al carrito
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <section class="mt-5" th:if="${not #lists.isEmpty(relacionados)}">
+      <h2 class="h4 fw-bold border-start border-4 border-warning ps-3 mb-4">También te puede interesar</h2>
+      <div class="row row-cols-2 row-cols-lg-4 g-3 g-lg-4">
+        <th:block th:each="p : ${relacionados}"><th:block th:replace="~{fragments/layout :: tarjeta(${p})}"></th:block></th:block>
+      </div>
+    </section>
+  </main>
+  <footer th:replace="~{fragments/layout :: footer}"></footer>
+  <th:block th:replace="~{fragments/layout :: carrito}"></th:block>
+  <th:block th:replace="~{fragments/layout :: scripts(true)}"></th:block>
+</body>
+</html>

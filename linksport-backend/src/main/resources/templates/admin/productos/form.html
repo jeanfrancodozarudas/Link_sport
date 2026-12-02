@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Formulario de producto')}"></head>
+<body class="bg-light">
+  <nav th:replace="~{fragments/layout :: navbar(false)}"></nav>
+
+  <main class="container py-4" style="max-width: 760px;">
+    <h1 class="h3 fw-bold mb-3">
+      <i class="bi bi-pencil-square me-2"></i>
+      <span th:text="${productoForm.id == null} ? 'Nuevo producto' : 'Editar producto'">Producto</span>
+    </h1>
+
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <form th:action="@{/admin/productos/guardar}" th:object="${productoForm}" method="post"
+              class="needs-validation row g-3" novalidate>
+
+          <input type="hidden" th:field="*{id}">
+
+          <!-- Errores generales (no asociados a un campo) -->
+          <div class="col-12" th:if="${#fields.hasGlobalErrors()}">
+            <div class="alert alert-danger mb-0" th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</div>
+          </div>
+
+          <div class="col-12">
+            <label for="nombre" class="form-label">Nombre del artículo</label>
+            <input type="text" class="form-control" id="nombre" th:field="*{nombre}"
+                   th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'"
+                   required minlength="3" maxlength="100">
+            <div class="invalid-feedback" th:errors="*{nombre}">El nombre es obligatorio (3 a 100 caracteres).</div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="marca" class="form-label">Marca</label>
+            <input type="text" class="form-control" id="marca" th:field="*{marca}" maxlength="40" placeholder="Nike, adidas, Puma...">
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="categoriaId" class="form-label">Categoría</label>
+            <select class="form-select" id="categoriaId" th:field="*{categoriaId}"
+                    th:classappend="${#fields.hasErrors('categoriaId')} ? 'is-invalid'" required>
+              <option value="">-- Seleccione --</option>
+              <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}">Categoría</option>
+            </select>
+            <div class="invalid-feedback" th:errors="*{categoriaId}">Seleccione una categoría.</div>
+          </div>
+
+          <div class="col-12">
+            <fieldset class="border rounded p-3">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold">Deportes relacionados</legend>
+              <div class="d-flex flex-wrap gap-3">
+                <div class="form-check" th:each="opcion : ${deportes}">
+                  <input class="form-check-input" type="checkbox" th:field="*{deportes}"
+                         th:value="${opcion}" th:id="'deporte-' + ${opcion}">
+                  <label class="form-check-label" th:for="'deporte-' + ${opcion}" th:text="${opcion.etiqueta}">Running</label>
+                </div>
+              </div>
+              <div class="text-danger small" th:if="${#fields.hasErrors('deportes')}" th:errors="*{deportes}"></div>
+            </fieldset>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="tipoUso" class="form-label">Tipo de uso</label>
+            <select class="form-select" id="tipoUso" th:field="*{tipoUso}"
+                    th:classappend="${#fields.hasErrors('tipoUso')} ? 'is-invalid'" required>
+              <option th:each="opcion : ${tiposUso}" th:value="${opcion}" th:text="${opcion.etiqueta}">Entrenamiento</option>
+            </select>
+            <div class="invalid-feedback" th:errors="*{tipoUso}">Seleccione el tipo de uso.</div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="ajuste" class="form-label">Ajuste</label>
+            <select class="form-select" id="ajuste" th:field="*{ajuste}"
+                    th:classappend="${#fields.hasErrors('ajuste')} ? 'is-invalid'" required>
+              <option th:each="opcion : ${ajustes}" th:value="${opcion}" th:text="${opcion.etiqueta}">Regular</option>
+            </select>
+            <div class="invalid-feedback" th:errors="*{ajuste}">Seleccione el ajuste.</div>
+          </div>
+
+          <div class="col-12">
+            <fieldset class="border rounded p-3">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold">Actividades recomendadas</legend>
+              <div class="d-flex flex-wrap gap-3">
+                <div class="form-check" th:each="opcion : ${actividades}">
+                  <input class="form-check-input" type="checkbox" th:field="*{actividadesRecomendadas}"
+                         th:value="${opcion}" th:id="'actividad-' + ${opcion}">
+                  <label class="form-check-label" th:for="'actividad-' + ${opcion}" th:text="${opcion.etiqueta}">Carrera</label>
+                </div>
+              </div>
+              <div class="text-danger small" th:if="${#fields.hasErrors('actividadesRecomendadas')}" th:errors="*{actividadesRecomendadas}"></div>
+            </fieldset>
+          </div>
+
+          <div class="col-12">
+            <fieldset class="border rounded p-3">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold">Condiciones climáticas recomendadas</legend>
+              <div class="d-flex flex-wrap gap-3">
+                <div class="form-check" th:each="opcion : ${climas}">
+                  <input class="form-check-input" type="checkbox" th:field="*{climas}"
+                         th:value="${opcion}" th:id="'clima-' + ${opcion}">
+                  <label class="form-check-label" th:for="'clima-' + ${opcion}" th:text="${opcion.etiqueta}">Templado</label>
+                </div>
+              </div>
+              <div class="text-danger small" th:if="${#fields.hasErrors('climas')}" th:errors="*{climas}"></div>
+            </fieldset>
+          </div>
+
+          <div class="col-12">
+            <fieldset class="border rounded p-3">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold">Características técnicas</legend>
+              <div class="d-flex flex-wrap gap-3">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" id="transpirable" th:field="*{transpirable}">
+                  <label class="form-check-label" for="transpirable">Transpirable</label>
+                </div>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" id="elastico" th:field="*{elastico}">
+                  <label class="form-check-label" for="elastico">Elástico</label>
+                </div>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" id="compresivo" th:field="*{compresivo}">
+                  <label class="form-check-label" for="compresivo">Compresión</label>
+                </div>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" id="impermeable" th:field="*{impermeable}">
+                  <label class="form-check-label" for="impermeable">Impermeable</label>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="col-12">
+            <label for="descripcion" class="form-label">Descripción comercial</label>
+            <textarea class="form-control" id="descripcion" rows="3" th:field="*{descripcion}"
+                      th:classappend="${#fields.hasErrors('descripcion')} ? 'is-invalid'" required minlength="20" maxlength="1200"></textarea>
+            <div class="invalid-feedback" th:errors="*{descripcion}">Describe la prenda y su uso deportivo.</div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="material" class="form-label">Materiales</label>
+            <input class="form-control" id="material" th:field="*{material}"
+                   th:classappend="${#fields.hasErrors('material')} ? 'is-invalid'" required maxlength="180"
+                   placeholder="Poliéster reciclado, elastano">
+            <div class="invalid-feedback" th:errors="*{material}">Indica los materiales.</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="publicoObjetivo" class="form-label">Público</label>
+            <select class="form-select" id="publicoObjetivo" th:field="*{publicoObjetivo}" required>
+              <option th:each="opcion : ${publicosObjetivo}" th:value="${opcion}" th:text="${opcion.etiqueta}">Unisex</option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="nivelDeportista" class="form-label">Nivel recomendado</label>
+            <select class="form-select" id="nivelDeportista" th:field="*{nivelDeportista}">
+              <option th:each="opcion : ${nivelesDeportista}" th:value="${opcion}" th:text="${opcion.etiqueta}">Intermedio</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-6 d-flex align-items-center">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="personalizable" th:field="*{personalizable}">
+              <label class="form-check-label" for="personalizable">Permite personalizar nombre y número</label>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="tallasTexto" class="form-label">Tallas disponibles (separadas por coma)</label>
+            <input class="form-control" id="tallasTexto" th:field="*{tallasTexto}" placeholder="XS, S, M, L, XL" maxlength="100">
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="coloresTexto" class="form-label">Colores (separados por coma)</label>
+            <input class="form-control" id="coloresTexto" th:field="*{coloresTexto}" placeholder="Negro, Azul marino" maxlength="160">
+          </div>
+
+          <div class="col-12">
+            <label for="imagenesTexto" class="form-label">Otras fotografías del mismo producto (máximo 2, una ruta por línea)</label>
+            <textarea class="form-control" id="imagenesTexto" rows="2" th:field="*{imagenesTexto}"
+                      placeholder="imagenes/catalogo/prenda-vista-2.webp&#10;imagenes/catalogo/prenda-detalle.webp"></textarea>
+            <div class="form-text">La imagen principal y estas rutas forman la galería, hasta 3 imágenes en total.</div>
+            <div class="text-danger small" th:if="${#fields.hasErrors('imagenesTexto')}" th:errors="*{imagenesTexto}"></div>
+          </div>
+
+          <div class="col-12">
+            <label for="variantesTexto" class="form-label">Inventario por talla y color</label>
+            <textarea class="form-control font-monospace" id="variantesTexto" rows="4" th:field="*{variantesTexto}"
+                      placeholder="S|Negro|5&#10;M|Negro|8&#10;S|Azul|3"></textarea>
+            <div class="form-text">Una combinación por línea: talla|color|stock. El stock general se calcula con la suma.</div>
+            <div class="text-danger small" th:if="${#fields.hasErrors('variantesTexto')}" th:errors="*{variantesTexto}"></div>
+          </div>
+
+          <div class="col-6 col-md-3">
+            <label for="precio" class="form-label">Precio (S/.)</label>
+            <input type="number" step="0.01" min="1" class="form-control" id="precio" th:field="*{precio}"
+                   th:classappend="${#fields.hasErrors('precio')} ? 'is-invalid'" required>
+            <div class="invalid-feedback" th:errors="*{precio}">Precio mínimo S/. 1.00.</div>
+            <label for="costoAdquisicion" class="form-label mt-3">Costo de adquisición (S/.)</label>
+            <input type="number" step="0.01" min="0" class="form-control" id="costoAdquisicion" th:field="*{costoAdquisicion}">
+            <div class="form-text">Opcional. Se guarda como fotografía histórica para estimar la rentabilidad de cada venta.</div>
+          </div>
+
+          <div class="col-6 col-md-3">
+            <label for="stock" class="form-label">Stock</label>
+            <input type="number" step="1" min="0" max="100000" class="form-control" id="stock" th:field="*{stock}"
+                   th:classappend="${#fields.hasErrors('stock')} ? 'is-invalid'" required>
+            <div class="invalid-feedback" th:errors="*{stock}">Ingresa un stock válido.</div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <div class="form-check form-switch mt-4">
+              <input class="form-check-input" type="checkbox" role="switch" id="enOferta" th:field="*{enOferta}">
+              <label class="form-check-label" for="enOferta">Producto en oferta</label>
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="precioAnterior" class="form-label">Precio anterior (si está en oferta)</label>
+            <input type="number" step="0.01" min="1" class="form-control" id="precioAnterior" th:field="*{precioAnterior}">
+            <div class="text-danger small" th:if="${#fields.hasErrors('precioAnteriorValido')}" th:errors="*{precioAnteriorValido}"></div>
+          </div>
+
+          <div class="col-12">
+            <label for="imagenSrc" class="form-label">Imagen (ruta o URL)</label>
+            <input type="text" class="form-control" id="imagenSrc" th:field="*{imagenSrc}"
+                   th:classappend="${#fields.hasErrors('imagenSrc')} ? 'is-invalid'"
+                   placeholder="imagenes/producto1.jpg  o  https://sitio.com/foto.jpg" required maxlength="300">
+            <div class="invalid-feedback" th:errors="*{imagenSrc}">Ingresa una ruta o URL de imagen válida.</div>
+          </div>
+
+          <div class="col-12">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="destacado" th:field="*{destacado}">
+              <label class="form-check-label" for="destacado">Mostrar en "Lo más vendido" (destacado)</label>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="novedad" th:field="*{novedad}">
+              <label class="form-check-label" for="novedad">Marcar como novedad</label>
+            </div>
+          </div>
+
+          <div class="col-12 d-flex gap-2 justify-content-end">
+            <a th:href="@{/admin/productos}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-dark"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer th:replace="~{fragments/layout :: footer}"></footer>
+  <th:block th:replace="~{fragments/layout :: scripts(false)}"></th:block>
+</body>
+</html>
